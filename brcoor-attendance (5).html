@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brcoor Attendance System — SOC 8</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root {
+  --bg: #0d1b36;
+  --surface: #122040;
+  --card: #1a2d54;
+  --border: #243d6e;
+  --accent: #ffffff;
+  --accent2: #a8c4f0;
+  --warn: #f87060;
+  --purple: #c4aef5;
+  --text: #f0f4ff;
+  --muted: #7a96c2;
+  --font-head: 'Syne', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-mono); min-height: 100vh; overflow-x: hidden; }
+
+/* GRID BG */
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px; opacity: .08; pointer-events: none; z-index: 0;
+}
+
+/* ═══ HEADER ═══════════════════════════════════════════════ */
+header {
+  position: sticky; top: 0; z-index: 200;
+  background: rgba(10,20,50,.97); backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px; height: 60px;
+}
+.logo { font-family: var(--font-head); font-size: 17px; font-weight: 800; letter-spacing: -.5px; white-space: nowrap; }
+.logo span { color: #a8c4f0; }
+.header-right { display: flex; align-items: center; gap: 20px; }
+.clock-wrap { text-align: right; }
+.clock { font-family: var(--font-head); font-size: 20px; font-weight: 800; color: #ffffff; letter-spacing: 1px; }
+.clock-date { font-size: 10px; color: var(--muted); }
+.header-meta { font-size: 10px; color: var(--muted); text-align: right; line-height: 1.5; }
+.header-meta strong { color: var(--accent2); display: block; }
+
+/* ═══ NAV TABS ══════════════════════════════════════════════ */
+.nav-bar {
+  position: sticky; top: 60px; z-index: 190;
+  background: rgba(12,22,52,.98); border-bottom: 1px solid var(--border);
+  display: flex; gap: 0; padding: 0 28px;
+}
+.nav-tab {
+  padding: 0 22px; height: 46px; display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: .5px;
+  border: none; background: none; color: var(--muted); cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  transition: color .15s, border-color .15s; white-space: nowrap;
+}
+.nav-tab:hover { color: var(--text); }
+.nav-tab.active { color: #ffffff; border-bottom-color: #ffffff; }
+.nav-tab .tab-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+/* ═══ PAGES ═════════════════════════════════════════════════ */
+.page { display: none; position: relative; z-index: 1; }
+.page.active { display: block; }
+
+/* ═══ COMMON ════════════════════════════════════════════════ */
+.section-title {
+  font-family: var(--font-head); font-size: 10px; font-weight: 700;
+  letter-spacing: 3px; text-transform: uppercase; color: var(--muted);
+  display: flex; align-items: center; gap: 10px; margin-bottom: 18px;
+}
+.section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 18px; border-radius: 6px; border: none; cursor: pointer;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 500;
+  letter-spacing: .5px; transition: all .15s; white-space: nowrap;
+}
+.btn-primary { background: #ffffff; color: #0d1b36; }
+.btn-primary:hover { background: #d0e8ff; transform: translateY(-1px); }
+.btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { border-color: var(--accent2); color: var(--accent2); }
+.btn-accent2 { background: #2a5caa; color: #fff; }
+.btn-accent2:hover { background: #3a70c8; }
+.btn-danger { background: transparent; color: var(--warn); border: 1px solid var(--border); }
+.btn-danger:hover { border-color: var(--warn); background: rgba(255,107,53,.1); }
+.btn-sm { padding: 6px 12px; font-size: 11px; }
+.btn-xs { padding: 4px 10px; font-size: 10px; }
+
+input, select, textarea {
+  background: var(--card); border: 1px solid var(--border); color: var(--text);
+  padding: 9px 12px; border-radius: 6px; font-family: var(--font-mono); font-size: 12px;
+  transition: border-color .2s;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+select option { background: var(--card); }
+label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead { background: var(--card); }
+th { padding: 9px 13px; text-align: left; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+td { padding: 9px 13px; border-top: 1px solid var(--border); white-space: nowrap; }
+.table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+
+.badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 20px; font-size: 10px; letter-spacing: .5px; text-transform: uppercase; }
+.badge-active { background: rgba(255,255,255,.15); color: #ffffff; }
+.badge-inactive { background: rgba(107,117,133,.15); color: var(--muted); }
+
+.empty { padding: 36px; text-align: center; color: var(--muted); font-size: 12px; }
+
+/* ═══ PAGE 1: SCANNER ══════════════════════════════════════ */
+#page-scanner .layout {
+  display: grid; grid-template-columns: 400px 1fr;
+  min-height: calc(100vh - 106px);
+}
+#page-scanner .left { padding: 26px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 20px; }
+#page-scanner .right { padding: 26px; display: flex; flex-direction: column; gap: 20px; overflow: hidden; }
+
+/* scanner box */
+.scanner-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.scanner-inner { position: relative; }
+#reader { width: 100% !important; border: none !important; }
+#reader video { width: 100% !important; border-radius: 0 !important; }
+#reader img { display: none !important; }
+.scan-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; display: flex; align-items: center; justify-content: center; }
+.scan-frame { width: 170px; height: 170px; position: relative; }
+.scan-frame::before, .scan-frame::after,
+.scan-frame span::before, .scan-frame span::after {
+  content: ''; position: absolute; width: 22px; height: 22px; border-color: var(--accent); border-style: solid;
+}
+.scan-frame::before { top:0;left:0;border-width:2px 0 0 2px; }
+.scan-frame::after  { top:0;right:0;border-width:2px 2px 0 0; }
+.scan-frame span::before { bottom:0;left:0;border-width:0 0 2px 2px; }
+.scan-frame span::after  { bottom:0;right:0;border-width:0 2px 2px 0; }
+.scan-line {
+  position: absolute; left: 6px; right: 6px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: scanline 2s ease-in-out infinite; top: 50%;
+}
+@keyframes scanline { 0%,100%{top:10%;opacity:0} 20%{opacity:1} 80%{opacity:1} 50%{top:90%} }
+.scanner-status { padding: 9px 14px; font-size: 11px; text-align: center; border-top: 1px solid var(--border); }
+.scanner-status.ready   { color: #a8c4f0; }
+.scanner-status.active  { color: var(--accent2); }
+.scanner-status.error   { color: var(--warn); }
+
+/* manual row */
+.manual-row { display: flex; gap: 8px; }
+.manual-row input { flex: 1; }
+
+/* scan result card */
+.scan-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+  display: none;
+}
+.scan-card.visible { display: block; animation: fadeUp .3s ease; }
+.scan-card.ci { border-color: #ffffff; box-shadow: 0 0 24px rgba(255,255,255,.12); }
+.scan-card.co { border-color: var(--accent2); box-shadow: 0 0 24px rgba(0,153,255,.12); }
+.scan-card.nf { border-color: var(--warn); box-shadow: 0 0 24px rgba(255,107,53,.12); }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.sc-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.sc-name { font-family: var(--font-head); font-size: 17px; font-weight: 700; }
+.sc-id { font-size: 11px; color: #a8c4f0; margin-top: 2px; }
+.sc-badge { padding: 4px 13px; border-radius: 20px; font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+.sc-badge.in  { background: rgba(0,229,160,.2); color: var(--accent); }
+.sc-badge.out { background: rgba(0,153,255,.2); color: var(--accent2); }
+.sc-badge.nf  { background: rgba(255,107,53,.2); color: var(--warn); }
+.sc-details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-bottom: 12px; }
+.sc-dl { font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+.sc-dv { font-size: 12px; margin-top: 1px; }
+.sc-time { font-family: var(--font-head); font-size: 26px; font-weight: 800; color: #ffffff; text-align: center; padding: 8px 0 2px; }
+.sc-tlabel { font-size: 10px; color: var(--muted); text-align: center; letter-spacing: 1px; text-transform: uppercase; }
+
+/* stats row */
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+.stat { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 13px; text-align: center; }
+.stat-n { font-family: var(--font-head); font-size: 24px; font-weight: 800; }
+.sn-g { color: #7ecfff; } .sn-b { color: #a8c4f0; } .sn-o { color: #f9c74f; } .sn-p { color: #c4aef5; }
+.stat-l { font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+
+/* dept breakdown */
+.dept-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.dept-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.dept-header { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
+.dept-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dept-title { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; font-weight: 700; }
+.dept-nums { display: flex; }
+.dept-nb { flex: 1; text-align: center; padding: 4px 2px; }
+.dept-nb + .dept-nb { border-left: 1px solid var(--border); }
+.dept-n { font-family: var(--font-head); font-size: 20px; font-weight: 800; }
+.dept-nl { font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 1px; }
+.dept-bar { height: 3px; border-radius: 2px; background: var(--border); margin-top: 8px; overflow: hidden; }
+.dept-bar-fill { height: 100%; border-radius: 2px; transition: width .5s ease; min-width: 0; }
+/* plan vs actual layout inside dept card */
+.dept-pa-grid { display: flex; align-items: stretch; gap: 0; margin-bottom: 6px; }
+.dept-col { flex: 1; }
+.dept-col-plan { flex: 0 0 68px; text-align: center; }
+.dept-divider { width: 1px; background: var(--border); margin: 0 8px; }
+.dept-col-head { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.dept-plan-input {
+  width: 100%; text-align: center; font-family: var(--font-head); font-size: 22px;
+  font-weight: 800; color: var(--text); background: rgba(255,255,255,.04);
+  border: 1px dashed var(--border); border-radius: 6px; padding: 4px 4px;
+  -moz-appearance: textfield;
+}
+.dept-plan-input::-webkit-outer-spin-button,
+.dept-plan-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.dept-plan-input:focus { outline: none; border-color: var(--accent); border-style: solid; }
+.dept-actual-nums { display: flex; }
+.dept-anb { flex: 1; text-align: center; }
+.dept-anb + .dept-anb { border-left: 1px solid var(--border); }
+
+/* log */
+.log-wrap { flex: 1; min-height: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+.log-wrap::-webkit-scrollbar { width: 4px; }
+.log-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.log-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.log-controls input { background: var(--card); font-size: 12px; }
+.type-b { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 10px; font-size: 10px; letter-spacing: .5px; text-transform: uppercase; font-weight: 500; }
+.type-b.in  { background: rgba(0,229,160,.15); color: var(--accent); }
+.type-b.out { background: rgba(0,153,255,.15); color: var(--accent2); }
+.log-t { color: #a8c4f0; font-weight: 500; }
+.date-pill { padding: 4px 11px; border-radius: 20px; background: var(--card); border: 1px solid var(--border); font-size: 11px; color: var(--muted); cursor: pointer; transition: all .15s; }
+.date-pill.active { border-color: #ffffff; color: #ffffff; background: rgba(255,255,255,.1); }
+
+/* ═══ PAGE 2: EMPLOYEES ════════════════════════════════════ */
+#page-employees .layout {
+  display: grid; grid-template-columns: 1fr 360px;
+  min-height: calc(100vh - 106px);
+}
+#page-employees .left  { padding: 26px; border-right: 1px solid var(--border); }
+#page-employees .right { padding: 26px; background: var(--surface); display: flex; flex-direction: column; gap: 20px; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+.fg { display: flex; flex-direction: column; gap: 5px; }
+.fg.full { grid-column: 1/-1; }
+.search-bar { display: flex; gap: 10px; margin-bottom: 16px; }
+.search-bar input { flex: 1; }
+tr:hover td { background: rgba(0,229,160,.03); }
+.emp-id-cell { color: #a8c4f0; font-weight: 500; }
+.row-actions { display: flex; gap: 5px; }
+
+/* QR display */
+.qr-box {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 22px; text-align: center; min-height: 150px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+}
+#qr-canvas { border-radius: 6px; overflow: hidden; display: inline-block; }
+#qr-canvas canvas, #qr-canvas img { border-radius: 6px; }
+.qr-name { font-family: var(--font-head); font-size: 14px; font-weight: 700; }
+.qr-sub { font-size: 11px; color: #a8c4f0; }
+.qr-ph { color: var(--muted); font-size: 12px; }
+
+/* emp stats */
+.emp-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.es { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+.es-n { font-family: var(--font-head); font-size: 26px; font-weight: 800; }
+.es-n.g { color: #ffffff; } .es-n.b { color: #a8c4f0; }
+.es-l { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+
+/* ═══ PAGE 3: REPORTS ══════════════════════════════════════ */
+#page-reports { padding: 26px; }
+.rpt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.rpt-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+.rpt-card h3 { font-family: var(--font-head); font-size: 13px; margin-bottom: 4px; }
+.rpt-card p { font-size: 11px; color: var(--muted); margin-bottom: 14px; }
+.big-num { font-family: var(--font-head); font-size: 36px; font-weight: 800; }
+
+/* ═══ MODAL ═════════════════════════════════════════════════ */
+.modal-bg {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75);
+  z-index: 500; align-items: center; justify-content: center;
+}
+.modal-bg.open { display: flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 28px; width: 520px; max-width: 96vw; max-height: 90vh; overflow-y: auto;
+  position: relative;
+}
+.modal-lg { width: 660px !important; }
+.modal-title { font-family: var(--font-head); font-size: 17px; font-weight: 700; margin-bottom: 18px; }
+.modal-close { position: absolute; top: 14px; right: 16px; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; }
+
+/* import */
+.import-zone {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 20px;
+  text-align: center; cursor: pointer; transition: all .2s; background: var(--card);
+}
+.import-zone:hover, .import-zone.drag-over { border-color: var(--accent); background: rgba(0,229,160,.05); }
+.import-preview { background: var(--card); border: 1px solid var(--border); border-radius: 8px; max-height: 200px; overflow-y: auto; margin-top: 12px; display: none; }
+.import-preview table { font-size: 11px; }
+.ir-ok td { color: var(--accent); }
+.ir-skip td { color: var(--warn); text-decoration: line-through; opacity: .6; }
+.import-sum { font-size: 11px; margin-top: 8px; color: var(--muted); }
+.import-sum strong { color: var(--accent); }
+.import-sum .sc { color: var(--warn); }
+.tab-row2 { display: flex; margin-bottom: 12px; }
+.tb2 { flex: 1; padding: 7px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-family: var(--font-mono); font-size: 11px; cursor: pointer; transition: all .15s; }
+.tb2:first-child { border-radius: 6px 0 0 6px; }
+.tb2:last-child  { border-radius: 0 6px 6px 0; border-left: none; }
+.tb2.active { background: var(--accent); color: #000; border-color: var(--accent); }
+.tpl-link { font-size: 11px; color: var(--accent2); cursor: pointer; text-decoration: underline; }
+
+/* ═══ TOAST ═════════════════════════════════════════════════ */
+/* ═══ SHIFT PLAN PAGE ═══════════════════════════════════════ */
+#page-shiftplan { padding: 26px; }
+.sp-topbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:24px; }
+.sp-topbar-title { font-family:var(--font-head); font-size:20px; font-weight:800; }
+.sp-topbar-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+
+/* shift table */
+.sp-table-wrap { overflow-x:auto; border-radius:10px; border:1px solid var(--border); margin-bottom:28px; }
+.sp-table { width:100%; border-collapse:collapse; font-size:12px; min-width:700px; }
+.sp-table thead { background:var(--card); }
+.sp-table th { padding:10px 14px; text-align:center; font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+.sp-table th.shift-col { text-align:left; min-width:180px; }
+.sp-table td { padding:8px 10px; border-top:1px solid var(--border); text-align:center; vertical-align:middle; }
+.sp-table td.shift-name-cell { text-align:left; }
+.sp-table .dept-head-in  { background:rgba(0,229,160,.07); }
+.sp-table .dept-head-sp  { background:rgba(168,85,247,.07); }
+.sp-table .dept-head-ob  { background:rgba(255,107,53,.07); }
+
+/* department group headers */
+.sp-dept-header { padding:6px 10px; font-size:9px; letter-spacing:2px; text-transform:uppercase; font-weight:700; }
+.sp-dept-header.in  { color:#00e5a0; background:rgba(0,229,160,.1); }
+.sp-dept-header.sp  { color:#a855f7; background:rgba(168,85,247,.1); }
+.sp-dept-header.ob  { color:#ff6b35; background:rgba(255,107,53,.1); }
+
+/* plan input cell */
+.sp-plan-input {
+  width:64px; text-align:center; font-family:var(--font-head); font-size:16px; font-weight:700;
+  color:var(--text); background:rgba(255,255,255,.07); border:1px dashed rgba(255,255,255,.25);
+  border-radius:6px; padding:4px 2px;
+  -moz-appearance:textfield;
+}
+.sp-plan-input::-webkit-outer-spin-button,
+.sp-plan-input::-webkit-inner-spin-button { -webkit-appearance:none; }
+.sp-plan-input:focus { outline:none; border-color:var(--accent); border-style:solid; }
+
+/* actual cell */
+.sp-actual { font-family:var(--font-head); font-size:16px; font-weight:700; }
+.sp-actual.over  { color:#00e5a0; }
+.sp-actual.close { color:#ff9f43; }
+.sp-actual.under { color:#ff6b35; }
+.sp-actual.zero  { color:var(--muted); }
+
+/* shift name editor */
+.shift-name-wrap { display:flex; align-items:center; gap:6px; }
+.shift-label { font-size:12px; cursor:pointer; flex:1; }
+.shift-label:hover { color:var(--accent); }
+.shift-time-label { font-size:10px; color:var(--muted); }
+.shift-edit-btn { background:none; border:none; color:var(--muted); cursor:pointer; font-size:12px; padding:2px 4px; }
+.shift-edit-btn:hover { color:var(--accent); }
+.shift-del-btn { background:none; border:none; color:var(--muted); cursor:pointer; font-size:12px; padding:2px 4px; }
+.shift-del-btn:hover { color:var(--warn); }
+
+/* total row */
+.sp-total-row td { border-top:2px solid var(--border); font-weight:700; background:var(--card); }
+.sp-total-row .sp-actual { font-size:18px; }
+
+/* add shift form */
+.add-shift-form { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; padding:16px; background:var(--card); border-radius:8px; border:1px solid var(--border); }
+.add-shift-form .fg { display:flex; flex-direction:column; gap:5px; }
+.add-shift-form label { font-size:9px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); }
+.add-shift-form input { padding:8px 10px; font-size:12px; width:160px; }
+.add-shift-form input.short { width:90px; }
+
+/* edit shift modal */
+.esm-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.esm-grid .fg { display:flex; flex-direction:column; gap:5px; }
+
+#toast {
+  position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(60px);
+  background: #ffffff; color: #0d1b36; padding: 11px 22px; border-radius: 40px;
+  font-size: 13px; font-weight: 600; z-index: 999; opacity: 0; transition: all .3s;
+  pointer-events: none; white-space: nowrap;
+}
+#toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+#toast.tout { background: var(--accent2); color: #fff; }
+#toast.terr { background: var(--warn); color: #fff; }
+
+@media (max-width: 860px) {
+  #page-scanner .layout,
+  #page-employees .layout { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: repeat(2,1fr); }
+  #page-scanner .right { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ══════════════════════════════════════════════ -->
+<header>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <img src="data:image/jpeg;base64,/9j/4QDqRXhpZgAATU0AKgAAAAgABgESAAMAAAABAAEAAAEaAAUAAAABAAAAVgEbAAUAAAABAAAAXgEoAAMAAAABAAIAAAITAAMAAAABAAEAAIdpAAQAAAABAAAAZgAAAAAAAABIAAAAAQAAAEgAAAABAAiQAAAHAAAABDAyMjGQAwACAAAAFAAAAMyRAQAHAAAABAECAwCgAAAHAAAABDAxMDCgAQADAAAAAQABAACgAgAEAAAAAQAAAVWgAwAEAAAAAQAAAVWkBgADAAAAAQAAAAAAAAAAMjAyNToxMToxMiAxNzo0ODoxMAAAAP/hCl9odHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IlhNUCBDb3JlIDYuMC4wIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6cGhvdG9zaG9wPSJodHRwOi8vbnMuYWRvYmUuY29tL3Bob3Rvc2hvcC8xLjAvIiB4bWxuczpJcHRjNHhtcEV4dD0iaHR0cDovL2lwdGMub3JnL3N0ZC9JcHRjNHhtcEV4dC8yMDA4LTAyLTI5LyIgcGhvdG9zaG9wOkNyZWRpdD0iRWRpdGVkIHdpdGggR29vZ2xlIEFJIiBwaG90b3Nob3A6RGF0ZUNyZWF0ZWQ9IjIwMjUtMTEtMTJUMTc6NDg6MTAiIElwdGM0eG1wRXh0OkRpZ2l0YWxTb3VyY2VUeXBlPSJodHRwOi8vY3YuaXB0Yy5vcmcvbmV3c2NvZGVzL2RpZ2l0YWxzb3VyY2V0eXBlL2NvbXBvc2l0ZVdpdGhUcmFpbmVkQWxnb3JpdGhtaWNNZWRpYSIvPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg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" alt="D'Vinci Manpower Services Corp" style="height:44px;width:44px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.25);flex-shrink:0;" />
+    <div>
+      <div class="logo" style="font-size:15px;line-height:1.1;">Brcoor <span style="color:#a8c4f0;">·</span> SOC 8 Attendance</div>
+      <div style="font-size:9px;color:#7a96c2;letter-spacing:1px;text-transform:uppercase;margin-top:1px;">D'Vinci Manpower Services Corp</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="header-meta" style="font-size:10px;color:#7a96c2;text-align:right;line-height:1.5;">
+      <strong style="color:#a8c4f0;display:block;">Brcoor.landerbaricanosa@gmail.com</strong>
+      SOC 8 Operations
+    </div>
+    <div class="clock-wrap">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="clock-date" id="clock-date"></div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══ NAV TABS ═════════════════════════════════════════════ -->
+<nav class="nav-bar">
+  <button class="nav-tab active" onclick="showPage('scanner')" id="ntab-scanner">
+    <span class="tab-dot"></span> Scanner
+  </button>
+  <button class="nav-tab" onclick="showPage('employees')" id="ntab-employees">
+    <span class="tab-dot"></span> Employees
+  </button>
+  <button class="nav-tab" onclick="showPage('reports')" id="ntab-reports">
+    <span class="tab-dot"></span> Reports
+  </button>
+  <button class="nav-tab" onclick="showPage('shiftplan')" id="ntab-shiftplan">
+    <span class="tab-dot"></span> Shift Plan
+  </button>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE 1 — SCANNER
+═══════════════════════════════════════════════════════════════ -->
+<div class="page active" id="page-scanner">
+  <div class="layout">
+    <!-- LEFT: camera + result card -->
+    <div class="left">
+      <div class="section-title">QR Camera Scanner</div>
+
+      <div class="scanner-box">
+        <div class="scanner-inner">
+          <div id="reader"></div>
+          <div class="scan-overlay">
+            <div class="scan-frame"><span></span><div class="scan-line"></div></div>
+          </div>
+        </div>
+        <div class="scanner-status ready" id="scan-status">● Initializing camera…</div>
+      </div>
+
+      <div>
+        <div class="section-title" style="margin-bottom:10px;">Manual Entry</div>
+        <div class="manual-row">
+          <input type="text" id="manual-id" placeholder="Type Employee ID then press Enter…"
+            onkeydown="if(event.key==='Enter')manualScan()" />
+          <button class="btn btn-primary" onclick="manualScan()">Scan</button>
+        </div>
+      </div>
+
+      <!-- Scan result card -->
+      <div class="scan-card" id="scan-card">
+        <div class="sc-head">
+          <div>
+            <div class="sc-name" id="sc-name">—</div>
+            <div class="sc-id" id="sc-id">—</div>
+          </div>
+          <div class="sc-badge in" id="sc-badge">CHECK-IN</div>
+        </div>
+        <div class="sc-details">
+          <div><div class="sc-dl">Position</div><div class="sc-dv" id="sc-pos">—</div></div>
+          <div><div class="sc-dl">Department</div><div class="sc-dv" id="sc-dept">—</div></div>
+          <div><div class="sc-dl">Shift</div><div class="sc-dv" id="sc-shift">—</div></div>
+          <div><div class="sc-dl">Site / Post</div><div class="sc-dv" id="sc-site">—</div></div>
+        </div>
+        <div class="sc-time" id="sc-time">—</div>
+        <div class="sc-tlabel" id="sc-tlabel">—</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: stats + log -->
+    <div class="right">
+      <div class="stats-row">
+        <div class="stat"><div class="stat-n sn-g" id="s-in">0</div><div class="stat-l">Checked In</div></div>
+        <div class="stat"><div class="stat-n sn-b" id="s-out">0</div><div class="stat-l">Checked Out</div></div>
+        <div class="stat"><div class="stat-n sn-o" id="s-present">0</div><div class="stat-l">Currently In</div></div>
+        <div class="stat"><div class="stat-n sn-p" id="s-total">0</div><div class="stat-l">Today's Records</div></div>
+      </div>
+
+      <!-- DEPT BREAKDOWN: PLAN vs ACTUAL -->
+      <div class="dept-row">
+
+        <!-- INBOUND -->
+        <div class="dept-card">
+          <div class="dept-header">
+            <div class="dept-dot" style="background:#7ecfff;"></div>
+            <div class="dept-title" style="color:#7ecfff;">Inbound</div>
+          </div>
+          <div class="dept-pa-grid">
+            <div class="dept-col dept-col-plan">
+              <div class="dept-col-head">Plan</div>
+              <input class="dept-plan-input" id="plan-inbound" type="number" min="0" placeholder="0"
+                oninput="savePlan('inbound',this.value);updateScanStats()" />
+            </div>
+            <div class="dept-divider"></div>
+            <div class="dept-col">
+              <div class="dept-col-head">Actual</div>
+              <div class="dept-actual-nums">
+                <div class="dept-anb">
+                  <div class="dept-n" id="d-inbound-in" style="color:#00e5a0;">0</div>
+                  <div class="dept-nl">Check-In</div>
+                </div>
+                <div class="dept-anb">
+                  <div class="dept-n" id="d-inbound-out" style="color:#0099ff;">0</div>
+                  <div class="dept-nl">Check-Out</div>
+                </div>
+                <div class="dept-anb">
+                  <div class="dept-n" id="d-inbound-now" style="color:#ff6b35;">0</div>
+                  <div class="dept-nl">On-Site</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="dept-bar"><div class="dept-bar-fill" id="d-inbound-bar" style="background:#00e5a0;width:0%"></div></div>
+        </div>
+
+        <!-- SORTPACK -->
+        <div class="dept-card">
+          <div class="dept-header">
+            <div class="dept-dot" style="background:#a855f7;"></div>
+            <div class="dept-title" style="color:#a855f7;">Sortpack</div>
+          </div>
+          <div class="dept-pa-grid">
+            <div class="dept-col dept-col-plan">
+              <div class="dept-col-head">Plan</div>
+              <input class="dept-plan-input" id="plan-sortpack" type="number" min="0" placeholder="0"
+                oninput="savePlan('sortpack',this.value);updateScanStats()" />
+            </div>
+            <div class="dept-divider"></div>
+            <div class="dept-col">
+              <div class="dept-col-head">Actual</div>
+              <div class="dept-actual-nums">
+                <div class="dept-anb">
+                  <div class="dept-n" id="d-sortpack-in" style="color:#00e5a0;">0</div>
+                  <div class="dept-nl">Check-In</div>
+                </div>
+                <div class="dept-anb">
+                  <div class="dept-n" id="d-sortpack-out" style="color:#0099ff;">0</div>
+                  <div class="dept-nl">Check-Out</div>
+                </div>
+                <div class="dept-anb">
+                  <div class="dept-n" id="d-sortpack-now" style="color:#ff6b35;">0</div>
+                  <div class="dept-nl">On-Site</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="dept-bar"><div class="dept-bar-fill" id="d-sortpack-bar" style="background:#a855f7;width:0%"></div></div>
+        </div>
+
+        <!-- OUTBOUND -->
+        <div class="dept-card">
+          <div class="dept-header">
+            <div class="dept-dot" style="background:#ff6b35;"></div>
+            <div class="dept-title" style="color:#ff6b35;">Outbound</div>
+          </div>
+          <div class="dept-pa-grid">
+            <div class="dept-col dept-col-plan">
+              <div class="dept-col-head">Plan</div>
+              <input class="dept-plan-input" id="plan-outbound" type="number" min="0" placeholder="0"
+                oninput="savePlan('outbound',this.value);updateScanStats()" />
+            </div>
+            <div class="dept-divider"></div>
+            <div class="dept-col">
+              <div class="dept-col-head">Actual</div>
+              <div class="dept-actual-nums">
+                <div class="dept-anb">
+                  <div class="dept-n" id="d-outbound-in" style="color:#00e5a0;">0</div>
+                  <div class="dept-nl">Check-In</div>
+                </div>
+                <div class="dept-anb">
+                  <div class="dept-n" id="d-outbound-out" style="color:#0099ff;">0</div>
+                  <div class="dept-nl">Check-Out</div>
+                </div>
+                <div class="dept-anb">
+                  <div class="dept-n" id="d-outbound-now" style="color:#ff6b35;">0</div>
+                  <div class="dept-nl">On-Site</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="dept-bar"><div class="dept-bar-fill" id="d-outbound-bar" style="background:#ff6b35;width:0%"></div></div>
+        </div>
+
+      </div>
+
+      <div class="section-title" style="margin-bottom:0;">Attendance Log</div>
+      <div class="log-controls">
+        <input type="text" id="log-search" placeholder="Search name or ID…" oninput="renderLog()" style="flex:1;min-width:140px;" />
+        <input type="date" id="log-date" onchange="renderLog()" />
+        <button class="date-pill active" id="today-btn" onclick="setToday()">Today</button>
+        <button class="date-pill" id="all-btn" onclick="clearDateFilter()">All</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportLog()">↓ CSV</button>
+        <button class="btn btn-danger btn-sm" onclick="clearLog()">🗑</button>
+      </div>
+
+      <div class="log-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th><th>Employee ID</th><th>Name</th><th>Type</th>
+              <th>Position</th><th>Site</th><th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="log-tbody"></tbody>
+        </table>
+        <div id="log-empty" class="empty" style="display:none;">No records found. Scan an employee to begin.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE 2 — EMPLOYEES
+═══════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-employees">
+  <div class="layout">
+    <!-- LEFT: form + table -->
+    <div class="left">
+      <div class="section-title">Add / Edit Employee</div>
+      <div class="form-grid">
+        <div class="fg"><label>Employee ID *</label><input id="f-id" placeholder="e.g. EMP-001" /></div>
+        <div class="fg"><label>Full Name *</label><input id="f-name" placeholder="Last, First M." /></div>
+        <div class="fg"><label>Position / Role *</label><input id="f-pos" placeholder="e.g. Security Guard" /></div>
+        <div class="fg"><label>Department</label><input id="f-dept" placeholder="e.g. Operations" /></div>
+        <div class="fg">
+          <label>Shift</label>
+          <select id="f-shift">
+            <option value="">— Select —</option>
+            <option>Day Shift (06:00–18:00)</option>
+            <option>Night Shift (18:00–06:00)</option>
+            <option>Morning Shift (06:00–14:00)</option>
+            <option>Afternoon Shift (14:00–22:00)</option>
+            <option>Graveyard Shift (22:00–06:00)</option>
+            <option>Flexi</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Status</label>
+          <select id="f-status"><option>Active</option><option>Inactive</option></select>
+        </div>
+        <div class="fg"><label>Contact Number</label><input id="f-contact" placeholder="09XX-XXX-XXXX" /></div>
+        <div class="fg"><label>Date Hired</label><input type="date" id="f-hired" /></div>
+        <div class="fg full"><label>Site / Post Assignment</label><input id="f-site" placeholder="e.g. SOC 8 Main Gate" /></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:28px;">
+        <button class="btn btn-primary" id="save-btn" onclick="saveEmployee()">＋ Save Employee</button>
+        <button class="btn btn-secondary" onclick="clearEmpForm()">✕ Clear</button>
+      </div>
+
+      <div class="section-title">Employee Roster</div>
+      <div class="search-bar">
+        <input id="emp-search" placeholder="Search by name or ID…" oninput="renderEmpTable()" />
+        <button class="btn btn-secondary btn-sm" onclick="exportEmployeeCSV()">↓ Export CSV</button>
+        <button class="btn btn-sm" style="border:1px solid var(--accent);color:var(--accent);background:transparent;" onclick="openImport()">⇪ Bulk Import</button>
+      </div>
+      <div class="table-wrap">
+        <table id="emp-table">
+          <thead>
+            <tr><th>Employee ID</th><th>Name</th><th>Position</th><th>Shift</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="emp-tbody"></tbody>
+        </table>
+      </div>
+      <div id="emp-empty" class="empty" style="display:none;">No employees yet. Add your first employee above.</div>
+    </div>
+
+    <!-- RIGHT: stats + QR -->
+    <div class="right">
+      <div class="emp-stats">
+        <div class="es"><div class="es-n g" id="es-total">0</div><div class="es-l">Total</div></div>
+        <div class="es"><div class="es-n b" id="es-active">0</div><div class="es-l">Active</div></div>
+      </div>
+
+      <div class="section-title">QR Code Generator</div>
+      <div class="qr-box" id="qr-box">
+        <div class="qr-ph">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.3;display:block;margin:0 auto 8px;">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <path d="M14 14h2v2h-2zm4 0h2v2h-2zm-4 4h2v2h-2zm4-4v6h2v-6z"/>
+          </svg>
+          Click any employee row to generate QR
+        </div>
+      </div>
+      <div id="qr-actions" style="display:none;gap:8px;flex-wrap:wrap;justify-content:center;">
+        <button class="btn btn-primary btn-sm" onclick="downloadQR()">↓ Download QR</button>
+        <button class="btn btn-secondary btn-sm" onclick="printQR()">⎙ Print</button>
+      </div>
+
+      <div>
+        <div class="section-title">How to Use</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.9;">
+          <p>1. Add employees using the form on the left.</p>
+          <p>2. Click any row → QR code generated here.</p>
+          <p>3. Download / print QR for employee ID badges.</p>
+          <p>4. Switch to <strong style="color:var(--accent);">Scanner</strong> tab to log attendance.</p>
+          <p>5. View summaries in the <strong style="color:var(--accent2);">Reports</strong> tab.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE 3 — REPORTS
+═══════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-reports">
+  <div style="padding:26px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="font-family:var(--font-head);font-size:20px;font-weight:800;">Attendance Reports</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">SOC 8 — D Vinci Manpower Services</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="date" id="rpt-from" style="font-size:12px;" />
+        <input type="date" id="rpt-to" style="font-size:12px;" />
+        <button class="btn btn-secondary btn-sm" onclick="loadReports()">Apply</button>
+        <button class="btn btn-primary btn-sm" onclick="exportReportCSV()">↓ Export Report CSV</button>
+      </div>
+    </div>
+
+    <div class="rpt-grid" id="rpt-grid">
+      <!-- filled by JS -->
+    </div>
+
+    <div class="section-title">Employee Attendance Summary</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Employee ID</th><th>Name</th><th>Position</th>
+          <th>Days Present</th><th>Total Check-Ins</th><th>Total Check-Outs</th><th>Last Seen</th>
+        </tr></thead>
+        <tbody id="rpt-tbody"></tbody>
+      </table>
+      <div id="rpt-empty" class="empty" style="display:none;">No attendance data for the selected period.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE 4 — SHIFT PLAN
+═══════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-shiftplan">
+  <div id="sp-main" style="padding:26px;">
+    <div class="sp-topbar">
+      <div>
+        <div class="sp-topbar-title">Shift Plan vs Actual</div>
+        <div class="sp-topbar-sub">SOC 8 — D Vinci Manpower Services · Today: <span id="sp-today-label"></span></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input type="date" id="sp-date" onchange="renderShiftTable()" style="font-size:12px;" />
+        <button class="btn btn-secondary btn-sm" onclick="exportShiftPlanCSV()">↓ Export CSV</button>
+      </div>
+    </div>
+
+    <!-- SHIFT TABLE -->
+    <div class="sp-table-wrap">
+      <table class="sp-table" id="sp-table">
+        <thead>
+          <tr>
+            <th class="shift-col">Shift</th>
+            <th colspan="2" class="dept-head-in" style="color:#00e5a0;">INBOUND</th>
+            <th colspan="2" class="dept-head-sp" style="color:#a855f7;">SORTPACK</th>
+            <th colspan="2" class="dept-head-ob" style="color:#ff6b35;">OUTBOUND</th>
+            <th colspan="2" style="color:var(--text);">TOTAL</th>
+          </tr>
+          <tr>
+            <th class="shift-col"></th>
+            <th class="dept-head-in">Plan</th><th class="dept-head-in">Actual</th>
+            <th class="dept-head-sp">Plan</th><th class="dept-head-sp">Actual</th>
+            <th class="dept-head-ob">Plan</th><th class="dept-head-ob">Actual</th>
+            <th>Plan</th><th>Actual</th>
+          </tr>
+        </thead>
+        <tbody id="sp-tbody"></tbody>
+        <tfoot id="sp-tfoot"></tfoot>
+      </table>
+    </div>
+
+    <!-- ADD SHIFT FORM -->
+    <div class="section-title" style="margin-bottom:14px;">Manage Shifts</div>
+    <div class="add-shift-form">
+      <div class="fg">
+        <label>Shift Name</label>
+        <input id="ns-name" placeholder="e.g. Morning Shift" />
+      </div>
+      <div class="fg">
+        <label>Start Time</label>
+        <input id="ns-start" type="time" class="short" value="06:00" />
+      </div>
+      <div class="fg">
+        <label>End Time</label>
+        <input id="ns-end" type="time" class="short" value="14:00" />
+      </div>
+      <button class="btn btn-primary" onclick="addShift()" style="align-self:flex-end;">＋ Add Shift</button>
+      <div style="font-size:11px;color:var(--muted);align-self:flex-end;padding-bottom:2px;">
+        Click shift name in table to edit · Plan inputs are saved automatically per day
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT SHIFT MODAL -->
+<div class="modal-bg" id="edit-shift-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeEditShift()">✕</button>
+    <div class="modal-title">Edit Shift</div>
+    <div class="esm-grid" style="margin-bottom:18px;">
+      <div class="fg"><label>Shift Name</label><input id="es-name" /></div>
+      <div class="fg"><label>Start Time</label><input id="es-start" type="time" /></div>
+      <div class="fg full" style="grid-column:2/3;"><label>End Time</label><input id="es-end" type="time" /></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:space-between;">
+      <button class="btn btn-danger" onclick="deleteShiftConfirm()">🗑 Delete Shift</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary" onclick="closeEditShift()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEditShift()">✓ Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ BULK IMPORT MODAL ════════════════════════════════════ -->
+<div class="modal-bg" id="import-modal">
+  <div class="modal modal-lg">
+    <button class="modal-close" onclick="closeImport()">✕</button>
+    <div class="modal-title">⇪ Bulk Import Employees</div>
+    <div style="font-size:11px;color:var(--muted);line-height:1.8;margin-bottom:14px;">
+      Required columns: <strong style="color:var(--text)">Employee ID, Name, Position</strong> — all others optional.<br>
+      <span class="tpl-link" onclick="downloadTemplate()">↓ Download CSV Template</span>
+    </div>
+    <div class="tab-row2">
+      <button class="tb2 active" id="itab-file" onclick="switchImportTab('file')">📄 Upload CSV</button>
+      <button class="tb2" id="itab-paste" onclick="switchImportTab('paste')">📋 Paste Text</button>
+    </div>
+    <div id="imp-file">
+      <div class="import-zone" id="drop-zone"
+        onclick="document.getElementById('csv-file-input').click()"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="handleDrop(event)">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.5;display:block;margin:0 auto 8px;">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+        </svg>
+        <div style="font-size:13px;color:var(--text);">Drop CSV here or click to browse</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">Accepts .csv files</div>
+      </div>
+      <input type="file" id="csv-file-input" accept=".csv" style="display:none" onchange="handleFileSelect(event)" />
+    </div>
+    <div id="imp-paste" style="display:none;">
+      <label style="display:block;margin-bottom:6px;">Paste CSV content</label>
+      <textarea id="paste-input" rows="5" style="width:100%;resize:vertical;"
+        placeholder="Employee ID,Name,Position,Department,Shift,Status,Contact,Date Hired,Site&#10;EMP-010,Bautista Jose A.,Security Guard,Operations,Day Shift (06:00–18:00),Active,09171112222,2024-01-15,SOC 8 Main Gate"></textarea>
+      <button class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="parsePaste()">Preview</button>
+    </div>
+    <div class="import-preview" id="import-preview">
+      <table>
+        <thead><tr>
+          <th style="padding:7px 10px;">Status</th><th style="padding:7px 10px;">ID</th>
+          <th style="padding:7px 10px;">Name</th><th style="padding:7px 10px;">Position</th>
+          <th style="padding:7px 10px;">Dept</th><th style="padding:7px 10px;">Shift</th>
+        </tr></thead>
+        <tbody id="import-tbody"></tbody>
+      </table>
+    </div>
+    <div class="import-sum" id="import-sum"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;">
+      <button class="btn btn-secondary" onclick="closeImport()">Cancel</button>
+      <button class="btn btn-primary" id="confirm-import-btn" onclick="confirmImport()" style="display:none;">✓ Import Employees</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════════════════════════ -->
+<script>
+// ─── STORAGE KEYS ────────────────────────────────────────────
+const EMP_KEY = 'brcoor_employees_v1';
+const LOG_KEY = 'brcoor_attendance_v1';
+
+// ─── STATE ───────────────────────────────────────────────────
+let employees = JSON.parse(localStorage.getItem(EMP_KEY) || '[]');
+let log        = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+let editingId  = null;
+let currentQREmp = null;
+let scanLock   = false;
+let html5QrCode = null;
+let importRows = [];
+
+// ─── SEED SAMPLE DATA ────────────────────────────────────────
+if (employees.length === 0) {
+  employees = [
+    { id:'EMP-001', name:'Dela Cruz, Juan A.', position:'Security Guard', dept:'Inbound',  shift:'Day Shift (06:00–18:00)', status:'Active', contact:'09171234567', hired:'2022-03-15', site:'SOC 8 Main Gate' },
+    { id:'EMP-002', name:'Santos, Maria B.',   position:'Supervisor',     dept:'Sortpack', shift:'Day Shift (06:00–18:00)', status:'Active', contact:'09281234567', hired:'2021-06-01', site:'SOC 8 Command Post' },
+    { id:'EMP-003', name:'Reyes, Carlos M.',   position:'Security Guard', dept:'Outbound', shift:'Night Shift (18:00–06:00)',status:'Active', contact:'09351234567', hired:'2023-01-10', site:'SOC 8 Perimeter' },
+  ];
+  saveEmployees();
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────
+function saveEmployees() { localStorage.setItem(EMP_KEY, JSON.stringify(employees)); }
+function saveLog()       { localStorage.setItem(LOG_KEY, JSON.stringify(log)); }
+function todayStr()      { return new Date().toISOString().split('T')[0]; }
+
+function toast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (type==='out'?' tout':type==='err'?' terr':'');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.className='', 3000);
+}
+
+// ─── CLOCK ───────────────────────────────────────────────────
+function tickClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-PH',{hour12:false});
+  document.getElementById('clock-date').textContent = now.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+}
+tickClock(); setInterval(tickClock, 1000);
+
+// ─── PAGE NAV ────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('ntab-' + name).classList.add('active');
+  if (name === 'reports') loadReports();
+}
+
+// ══════════════════════════════════════════════════════════════
+// SCANNER
+// ══════════════════════════════════════════════════════════════
+function getActionType(empId) {
+  const today = todayStr();
+  const todayLogs = log.filter(l => l.empId === empId && l.date === today);
+  const last = todayLogs[0]; // log is prepended (newest first)
+  if (!last || last.type === 'CHECK-OUT') return 'CHECK-IN';
+  return 'CHECK-OUT';
+}
+
+function processScan(rawId) {
+  if (scanLock) return;
+  scanLock = true;
+  setTimeout(() => { scanLock = false; }, 2500);
+
+  const id = rawId.trim().toUpperCase();
+  const emp = employees.find(e => e.id.toLowerCase() === id.toLowerCase());
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('en-PH',{hour12:false});
+  const dateStr = todayStr();
+
+  if (!emp) {
+    showScanCard(null, id, timeStr, null);
+    toast(`ID "${id}" not found in Employee Master`, 'err');
+    setScanStatus('⚠ Employee not found — check Employee tab', 'error');
+    setTimeout(resetScanStatus, 3500);
+    return;
+  }
+
+  const type = getActionType(id);
+  const entry = { empId:emp.id, name:emp.name, position:emp.position, dept:emp.dept||'', site:emp.site||'', shift:emp.shift||'', type, time:timeStr, date:dateStr, ts:now.toISOString() };
+  log.unshift(entry);
+  saveLog();
+
+  showScanCard(emp, id, timeStr, type);
+  renderLog();
+  updateScanStats();
+
+  const isIn = type === 'CHECK-IN';
+  toast(`${emp.name} — ${type}`, isIn ? '' : 'out');
+  setScanStatus((isIn ? '✓ Checked In: ' : '✓ Checked Out: ') + emp.name, 'ready');
+  setTimeout(resetScanStatus, 3500);
+  document.getElementById('manual-id').value = '';
+}
+
+function showScanCard(emp, id, timeStr, type) {
+  const card = document.getElementById('scan-card');
+  card.className = 'scan-card visible ' + (!emp ? 'nf' : type==='CHECK-IN' ? 'ci' : 'co');
+  document.getElementById('sc-name').textContent  = emp ? emp.name     : 'Unknown Employee';
+  document.getElementById('sc-id').textContent    = emp ? `${emp.id} · ${emp.position}` : id;
+  document.getElementById('sc-pos').textContent   = emp?.position || '—';
+  document.getElementById('sc-dept').textContent  = emp?.dept     || '—';
+  document.getElementById('sc-shift').textContent = emp?.shift    || '—';
+  document.getElementById('sc-site').textContent  = emp?.site     || '—';
+  document.getElementById('sc-time').textContent  = timeStr;
+  document.getElementById('sc-tlabel').textContent = type || 'NOT IN MASTER';
+  const badge = document.getElementById('sc-badge');
+  badge.textContent = type || 'NOT FOUND';
+  badge.className = 'sc-badge ' + (type==='CHECK-IN'?'in':type==='CHECK-OUT'?'out':'nf');
+}
+
+function setScanStatus(msg, cls) {
+  const el = document.getElementById('scan-status');
+  el.textContent = msg; el.className = 'scanner-status ' + cls;
+}
+function resetScanStatus() { setScanStatus('● Ready to scan', 'ready'); }
+
+function manualScan() {
+  const val = document.getElementById('manual-id').value.trim();
+  if (val) processScan(val);
+}
+
+function startScanner() {
+  html5QrCode = new Html5Qrcode("reader");
+  html5QrCode.start(
+    { facingMode: "environment" },
+    { fps:10, qrbox:{width:190,height:190}, aspectRatio:1.0 },
+    decodedText => processScan(decodedText),
+    () => {}
+  ).then(() => {
+    setScanStatus('● Camera active — point at QR code', 'active');
+  }).catch(() => {
+    setScanStatus('⚠ Camera unavailable — use Manual Entry above', 'error');
+  });
+}
+
+// log rendering
+function renderLog() {
+  const q = document.getElementById('log-search').value.toLowerCase();
+  const d = document.getElementById('log-date').value;
+  const filtered = log.filter(l => {
+    const mQ = !q || l.name.toLowerCase().includes(q) || l.empId.toLowerCase().includes(q);
+    const mD = !d || l.date === d;
+    return mQ && mD;
+  });
+  const tbody = document.getElementById('log-tbody');
+  const empty = document.getElementById('log-empty');
+  if (!filtered.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = filtered.map(l => `
+    <tr class="${l.type==='CHECK-IN'?'in-row':'out-row'}">
+      <td class="log-t">${l.time}</td>
+      <td style="color:var(--accent2)">${l.empId}</td>
+      <td>${l.name}</td>
+      <td><span class="type-b ${l.type==='CHECK-IN'?'in':'out'}">${l.type}</span></td>
+      <td style="color:var(--muted)">${l.position||'—'}</td>
+      <td style="color:var(--muted)">${l.site||'—'}</td>
+      <td style="color:var(--muted)">${l.date}</td>
+    </tr>`).join('');
+}
+
+// ── Dept Plan (manual) ─────────────────────────────────────
+const PLAN_KEY = 'brcoor_dept_plans_v1';
+function loadPlans() {
+  const plans = JSON.parse(localStorage.getItem(PLAN_KEY) || '{}');
+  ['inbound','sortpack','outbound'].forEach(d => {
+    const el = document.getElementById('plan-' + d);
+    if (el && plans[d] !== undefined) el.value = plans[d];
+  });
+}
+function savePlan(dept, val) {
+  const plans = JSON.parse(localStorage.getItem(PLAN_KEY) || '{}');
+  plans[dept] = val === '' ? '' : parseInt(val) || 0;
+  localStorage.setItem(PLAN_KEY, JSON.stringify(plans));
+}
+
+function updateScanStats() {
+  const today = todayStr();
+  const tl = log.filter(l => l.date === today);
+  const ins = tl.filter(l => l.type==='CHECK-IN').length;
+  const outs= tl.filter(l => l.type==='CHECK-OUT').length;
+  const last = {};
+  tl.forEach(l => { if(!last[l.empId]) last[l.empId]=l.type; });
+  const present = Object.values(last).filter(v=>v==='CHECK-IN').length;
+  document.getElementById('s-in').textContent      = ins;
+  document.getElementById('s-out').textContent     = outs;
+  document.getElementById('s-present').textContent = present;
+  document.getElementById('s-total').textContent   = tl.length;
+
+  // dept breakdown — match department field (case-insensitive, partial)
+  const DEPTS = ['inbound','sortpack','outbound'];
+  const totalIns = ins || 1; // avoid div/0
+  DEPTS.forEach(dept => {
+    const dl = tl.filter(l => (l.dept||'').toLowerCase().includes(dept));
+    const dIns  = dl.filter(l => l.type==='CHECK-IN').length;
+    const dOuts = dl.filter(l => l.type==='CHECK-OUT').length;
+    // per-employee last action in this dept today
+    const dLast = {};
+    dl.forEach(l => { if(!dLast[l.empId]) dLast[l.empId]=l.type; });
+    const dNow = Object.values(dLast).filter(v=>v==='CHECK-IN').length;
+    document.getElementById(`d-${dept}-in`).textContent  = dIns;
+    document.getElementById(`d-${dept}-out`).textContent = dOuts;
+    document.getElementById(`d-${dept}-now`).textContent = dNow;
+    // bar: actual vs plan (if plan set), else vs total check-ins
+    const planEl = document.getElementById(`plan-${dept}`);
+    const planVal = planEl ? (parseInt(planEl.value) || 0) : 0;
+    let pct, barColor;
+    if (planVal > 0) {
+      pct = Math.min(Math.round((dIns / planVal) * 100), 100);
+      barColor = dIns >= planVal ? '#00e5a0' : dIns >= planVal * 0.75 ? '#ff9f43' : '#ff6b35';
+    } else {
+      pct = ins > 0 ? Math.round((dIns / ins) * 100) : 0;
+      barColor = null;
+    }
+    const barFill = document.getElementById(`d-${dept}-bar`);
+    barFill.style.width = pct + '%';
+    if (barColor) barFill.style.background = barColor;
+  });
+}
+
+function setToday() {
+  document.getElementById('log-date').value = todayStr();
+  document.getElementById('today-btn').className='date-pill active';
+  document.getElementById('all-btn').className='date-pill';
+  renderLog();
+}
+function clearDateFilter() {
+  document.getElementById('log-date').value='';
+  document.getElementById('today-btn').className='date-pill';
+  document.getElementById('all-btn').className='date-pill active';
+  renderLog();
+}
+
+function clearLog() {
+  if (!confirm('Clear ALL attendance records? This cannot be undone.')) return;
+  log=[];saveLog();renderLog();updateScanStats();toast('Log cleared.','err');
+}
+
+function exportLog() {
+  const headers = ['Date','Time','Employee ID','Name','Type','Position','Department','Shift','Site'];
+  const rows = log.map(l => [l.date,l.time,l.empId,l.name,l.type,l.position,l.dept,l.shift,l.site].map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(','));
+  dlCSV('\uFEFF'+[headers.join(','),...rows].join('\r\n'), `attendance_log_${todayStr()}.csv`);
+}
+
+// ══════════════════════════════════════════════════════════════
+// EMPLOYEES
+// ══════════════════════════════════════════════════════════════
+function renderEmpTable() {
+  const q = document.getElementById('emp-search').value.toLowerCase();
+  const filtered = employees.filter(e => e.name.toLowerCase().includes(q) || e.id.toLowerCase().includes(q));
+  const tbody = document.getElementById('emp-tbody');
+  const empty = document.getElementById('emp-empty');
+  if (!filtered.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = filtered.map(e => `
+    <tr onclick="selectEmpForQR('${e.id}')" style="cursor:pointer;">
+      <td class="emp-id-cell">${e.id}</td>
+      <td>${e.name}</td>
+      <td>${e.position}</td>
+      <td>${e.shift||'—'}</td>
+      <td><span class="badge badge-${e.status==='Active'?'active':'inactive'}">${e.status}</span></td>
+      <td class="row-actions" onclick="event.stopPropagation()">
+        <button class="btn btn-secondary btn-xs" onclick="editEmployee('${e.id}')">Edit</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteEmployee('${e.id}')">Del</button>
+      </td>
+    </tr>`).join('');
+}
+
+function updateEmpStats() {
+  document.getElementById('es-total').textContent  = employees.length;
+  document.getElementById('es-active').textContent = employees.filter(e=>e.status==='Active').length;
+}
+
+function saveEmployee() {
+  const id  = document.getElementById('f-id').value.trim().toUpperCase();
+  const name= document.getElementById('f-name').value.trim();
+  const pos = document.getElementById('f-pos').value.trim();
+  if (!id||!name||!pos) { toast('ID, Name & Position are required.','err'); return; }
+  if (!editingId && employees.find(e=>e.id===id)) { toast('Employee ID already exists!','err'); return; }
+  const emp = {
+    id, name, position:pos,
+    dept:    document.getElementById('f-dept').value.trim(),
+    shift:   document.getElementById('f-shift').value,
+    status:  document.getElementById('f-status').value,
+    contact: document.getElementById('f-contact').value.trim(),
+    hired:   document.getElementById('f-hired').value,
+    site:    document.getElementById('f-site').value.trim(),
+  };
+  if (editingId) {
+    employees[employees.findIndex(e=>e.id===editingId)] = emp;
+    editingId=null; document.getElementById('save-btn').textContent='＋ Save Employee';
+    toast('Employee updated!');
+  } else {
+    employees.push(emp); toast('Employee added!');
+  }
+  clearEmpForm(); saveEmployees(); renderEmpTable(); updateEmpStats();
+}
+
+function clearEmpForm() {
+  ['f-id','f-name','f-pos','f-dept','f-contact','f-hired','f-site'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-shift').value='';
+  document.getElementById('f-status').value='Active';
+  editingId=null; document.getElementById('save-btn').textContent='＋ Save Employee';
+}
+
+function editEmployee(id) {
+  const e = employees.find(x=>x.id===id); if(!e) return;
+  editingId=id;
+  document.getElementById('f-id').value      = e.id;
+  document.getElementById('f-name').value    = e.name;
+  document.getElementById('f-pos').value     = e.position;
+  document.getElementById('f-dept').value    = e.dept||'';
+  document.getElementById('f-shift').value   = e.shift||'';
+  document.getElementById('f-status').value  = e.status;
+  document.getElementById('f-contact').value = e.contact||'';
+  document.getElementById('f-hired').value   = e.hired||'';
+  document.getElementById('f-site').value    = e.site||'';
+  document.getElementById('save-btn').textContent = '✓ Update Employee';
+  showPage('employees');
+  document.getElementById('f-id').scrollIntoView({behavior:'smooth'});
+}
+
+function deleteEmployee(id) {
+  if (!confirm('Delete this employee?')) return;
+  employees = employees.filter(e=>e.id!==id);
+  saveEmployees(); renderEmpTable(); updateEmpStats(); toast('Employee removed.');
+}
+
+// QR
+function selectEmpForQR(id) {
+  const e = employees.find(x=>x.id===id); if(!e) return;
+  currentQREmp=e; generateQR(e);
+}
+
+function generateQR(e) {
+  const box = document.getElementById('qr-box');
+  box.innerHTML = `<div id="qr-canvas"></div><div class="qr-name">${e.name}</div><div class="qr-sub">${e.id} · ${e.position}</div>`;
+  new QRCode(document.getElementById('qr-canvas'), {
+    text: e.id, width:160, height:160,
+    colorDark:'#000000', colorLight:'#ffffff', correctLevel: QRCode.CorrectLevel.H
+  });
+  document.getElementById('qr-actions').style.display='flex';
+}
+
+function downloadQR() {
+  if (!currentQREmp) return;
+  setTimeout(() => {
+    const canvas = document.querySelector('#qr-canvas canvas'); if(!canvas) return;
+    const a = document.createElement('a');
+    a.download = `QR_${currentQREmp.id}.png`; a.href = canvas.toDataURL();
+    a.click();
+  }, 150);
+}
+
+function printQR() {
+  if (!currentQREmp) return;
+  const canvas = document.querySelector('#qr-canvas canvas'); if(!canvas) return;
+  const e = currentQREmp;
+  const w = window.open('','_blank');
+  w.document.write(`<html><head><title>QR ${e.id}</title>
+  <style>body{font-family:monospace;text-align:center;padding:40px}img{width:200px}.n{font-size:18px;font-weight:bold;margin-top:12px}.s{color:#666;margin-top:4px}</style>
+  </head><body><img src="${canvas.toDataURL()}">
+  <div class="n">${e.name}</div><div class="s">${e.id} · ${e.position}</div><div class="s">${e.site||'SOC 8'}</div>
+  <script>window.onload=()=>window.print()<\/script></body></html>`);
+}
+
+function exportEmployeeCSV() {
+  const headers = ['Employee ID','Name','Position','Department','Shift','Status','Contact','Date Hired','Site'];
+  const rows = employees.map(e => [e.id,e.name,e.position,e.dept,e.shift,e.status,e.contact,e.hired,e.site].map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(','));
+  dlCSV('\uFEFF'+[headers.join(','),...rows].join('\r\n'), 'employee_master_brcoor.csv');
+  toast('Employee CSV downloaded!');
+}
+
+// ── Bulk Import ──────────────────────────────────────────────
+function openImport() {
+  importRows=[]; document.getElementById('import-preview').style.display='none';
+  document.getElementById('import-sum').textContent='';
+  document.getElementById('confirm-import-btn').style.display='none';
+  document.getElementById('paste-input').value='';
+  document.getElementById('csv-file-input').value='';
+  document.getElementById('import-modal').classList.add('open');
+  switchImportTab('file');
+}
+function closeImport() { document.getElementById('import-modal').classList.remove('open'); }
+
+function switchImportTab(t) {
+  document.getElementById('imp-file').style.display  = t==='file'?'block':'none';
+  document.getElementById('imp-paste').style.display = t==='paste'?'block':'none';
+  document.getElementById('itab-file').className  = 'tb2'+(t==='file'?' active':'');
+  document.getElementById('itab-paste').className = 'tb2'+(t==='paste'?' active':'');
+}
+
+function handleFileSelect(e) {
+  const file=e.target.files[0]; if(!file) return;
+  const r=new FileReader(); r.onload=ev=>parseCSVText(ev.target.result); r.readAsText(file,'UTF-8');
+}
+function handleDrop(e) {
+  e.preventDefault(); document.getElementById('drop-zone').classList.remove('drag-over');
+  const file=e.dataTransfer.files[0];
+  if(!file||!file.name.endsWith('.csv')){alert('Please drop a .csv file.');return;}
+  const r=new FileReader(); r.onload=ev=>parseCSVText(ev.target.result); r.readAsText(file,'UTF-8');
+}
+function parsePaste() {
+  const t=document.getElementById('paste-input').value.trim();
+  if(t) parseCSVText(t);
+}
+
+function parseCSVText(text) {
+  text=text.replace(/^\uFEFF/,'');
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  if(lines.length<2){toast('CSV needs header + at least one row.','err');return;}
+  const header=parseCSVLine(lines[0]).map(h=>h.toLowerCase().trim());
+  const cm={
+    id:      fc(header,['employee id','emp id','id','employee_id','empid']),
+    name:    fc(header,['name','full name','fullname','employee name']),
+    position:fc(header,['position','role','position / role','job title','jobtitle']),
+    dept:    fc(header,['department','dept']),
+    shift:   fc(header,['shift']),
+    status:  fc(header,['status']),
+    contact: fc(header,['contact','contact number','phone','mobile']),
+    hired:   fc(header,['date hired','hired','hire date','hiredate','date_hired']),
+    site:    fc(header,['site','post','site / post assignment','assignment']),
+  };
+  if(cm.id===-1||cm.name===-1||cm.position===-1){toast('Required columns not found: Employee ID, Name, Position','err');return;}
+  importRows=[];
+  for(let i=1;i<lines.length;i++){
+    if(!lines[i].trim()) continue;
+    const cols=parseCSVLine(lines[i]);
+    const empId=(gc(cols,cm.id)||'').trim().toUpperCase();
+    const name =(gc(cols,cm.name)||'').trim();
+    const pos  =(gc(cols,cm.position)||'').trim();
+    if(!empId||!name||!pos){importRows.push({skip:true,reason:'Missing field',empId,name,pos});continue;}
+    const dup=employees.find(e=>e.id===empId);
+    importRows.push({
+      skip:!!dup, reason:dup?'Duplicate ID':'',
+      empId,name,position:pos,
+      dept:   gc(cols,cm.dept)||'',
+      shift:  gc(cols,cm.shift)||'',
+      status: gc(cols,cm.status)||'Active',
+      contact:gc(cols,cm.contact)||'',
+      hired:  gc(cols,cm.hired)||'',
+      site:   gc(cols,cm.site)||'',
+    });
+  }
+  renderImportPreview();
+}
+
+function gc(arr,idx){return idx>=0&&idx<arr.length?arr[idx]:'';}
+function fc(headers,aliases){for(const a of aliases){const i=headers.indexOf(a);if(i>=0)return i;}return -1;}
+
+function parseCSVLine(line){
+  const r=[];let cur='',inQ=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(c==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}
+    else if(c===','&&!inQ){r.push(cur.trim());cur='';}
+    else cur+=c;
+  }
+  r.push(cur.trim());return r;
+}
+
+function renderImportPreview() {
+  const valid  =importRows.filter(r=>!r.skip);
+  const skipped=importRows.filter(r=>r.skip);
+  document.getElementById('import-tbody').innerHTML=importRows.map(r=>`
+    <tr class="${r.skip?'ir-skip':'ir-ok'}">
+      <td style="padding:6px 10px;">${r.skip?'⚠ '+r.reason:'✓ OK'}</td>
+      <td style="padding:6px 10px;">${r.empId}</td>
+      <td style="padding:6px 10px;">${r.name}</td>
+      <td style="padding:6px 10px;">${r.position||r.pos||''}</td>
+      <td style="padding:6px 10px;">${r.dept||''}</td>
+      <td style="padding:6px 10px;">${r.shift||''}</td>
+    </tr>`).join('');
+  document.getElementById('import-preview').style.display='block';
+  document.getElementById('import-sum').innerHTML=
+    `<strong>${valid.length} employee(s)</strong> ready to import`+
+    (skipped.length?`, <span class="sc">${skipped.length} skipped</span> (duplicate ID or missing field)`:'')+'.';
+  document.getElementById('confirm-import-btn').style.display=valid.length?'inline-flex':'none';
+}
+
+function confirmImport() {
+  const valid=importRows.filter(r=>!r.skip);
+  valid.forEach(r=>employees.push({id:r.empId,name:r.name,position:r.position,dept:r.dept,shift:r.shift,status:r.status||'Active',contact:r.contact,hired:r.hired,site:r.site}));
+  saveEmployees(); renderEmpTable(); updateEmpStats(); closeImport();
+  toast(`✓ ${valid.length} employee(s) imported!`);
+}
+
+function downloadTemplate() {
+  dlCSV('\uFEFF'+[
+    'Employee ID,Name,Position,Department,Shift,Status,Contact,Date Hired,Site',
+    '"EMP-010","Dela Cruz Juan A.","Security Guard","Operations","Day Shift (06:00–18:00)","Active","09171112222","2024-01-15","SOC 8 Main Gate"',
+    '"EMP-011","Santos Maria B.","Supervisor","Management","Day Shift (06:00–18:00)","Active","09281112222","2024-02-01","SOC 8 Command Post"',
+  ].join('\r\n'), 'employee_import_template.csv');
+}
+
+// ══════════════════════════════════════════════════════════════
+// REPORTS
+// ══════════════════════════════════════════════════════════════
+function loadReports() {
+  const from = document.getElementById('rpt-from').value;
+  const to   = document.getElementById('rpt-to').value;
+  const filtered = log.filter(l => (!from||l.date>=from) && (!to||l.date<=to));
+  const today = todayStr();
+  const todayLog = log.filter(l=>l.date===today);
+  const lastAct = {};
+  todayLog.forEach(l=>{if(!lastAct[l.empId])lastAct[l.empId]=l.type;});
+  const presentNow = Object.values(lastAct).filter(v=>v==='CHECK-IN').length;
+
+  const uniqueDays = new Set(filtered.map(l=>l.date)).size;
+  const totalIns   = filtered.filter(l=>l.type==='CHECK-IN').length;
+  const totalOuts  = filtered.filter(l=>l.type==='CHECK-OUT').length;
+
+  document.getElementById('rpt-grid').innerHTML = `
+    <div class="rpt-card"><h3>Total Check-Ins</h3><p>${from||'All time'} → ${to||'today'}</p><div class="big-num" style="color:var(--accent)">${totalIns}</div></div>
+    <div class="rpt-card"><h3>Total Check-Outs</h3><p>${from||'All time'} → ${to||'today'}</p><div class="big-num" style="color:var(--accent2)">${totalOuts}</div></div>
+    <div class="rpt-card"><h3>Unique Days with Records</h3><p>Attendance days tracked</p><div class="big-num" style="color:var(--warn)">${uniqueDays}</div></div>
+    <div class="rpt-card"><h3>Currently On-Site</h3><p>Employees checked in today (not yet out)</p><div class="big-num" style="color:var(--purple)">${presentNow}</div></div>
+  `;
+
+  // per-employee summary
+  const empMap = {};
+  filtered.forEach(l=>{
+    if(!empMap[l.empId]) empMap[l.empId]={id:l.empId,name:l.name,position:l.position,days:new Set(),ins:0,outs:0,last:''};
+    empMap[l.empId].days.add(l.date);
+    if(l.type==='CHECK-IN') empMap[l.empId].ins++;
+    else empMap[l.empId].outs++;
+    if(!empMap[l.empId].last||l.date>empMap[l.empId].last) empMap[l.empId].last=l.date;
+  });
+
+  const rows = Object.values(empMap).sort((a,b)=>b.last.localeCompare(a.last));
+  const tbody = document.getElementById('rpt-tbody');
+  const empty = document.getElementById('rpt-empty');
+  if(!rows.length){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  tbody.innerHTML=rows.map(r=>`
+    <tr>
+      <td style="color:var(--accent2)">${r.id}</td>
+      <td>${r.name}</td>
+      <td style="color:var(--muted)">${r.position}</td>
+      <td style="color:var(--accent);font-weight:500;">${r.days.size}</td>
+      <td>${r.ins}</td>
+      <td>${r.outs}</td>
+      <td style="color:var(--muted)">${r.last}</td>
+    </tr>`).join('');
+}
+
+function exportReportCSV() {
+  const from=document.getElementById('rpt-from').value;
+  const to  =document.getElementById('rpt-to').value;
+  const filtered=log.filter(l=>(!from||l.date>=from)&&(!to||l.date<=to));
+  const headers=['Date','Time','Employee ID','Name','Type','Position','Department','Shift','Site'];
+  const rows=filtered.map(l=>[l.date,l.time,l.empId,l.name,l.type,l.position,l.dept,l.shift,l.site].map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(','));
+  dlCSV('\uFEFF'+[headers.join(','),...rows].join('\r\n'),`attendance_report_${todayStr()}.csv`);
+  toast('Report CSV downloaded!');
+}
+
+// ══════════════════════════════════════════════════════════════
+// SHIFT PLAN
+// ══════════════════════════════════════════════════════════════
+const SHIFTS_KEY   = 'brcoor_shifts_v1';
+const SP_DATA_KEY  = 'brcoor_sp_data_v2';  // { "2025-01-15": { "shift-id": { inbound:n, sortpack:n, outbound:n } } }
+
+const DEFAULT_SHIFTS = [
+  { id:'s1', name:'6:00AM - 3:00PM',   start:'06:00', end:'15:00' },
+  { id:'s2', name:'3:00PM - 12:00MN',  start:'15:00', end:'24:00' },
+  { id:'s3', name:'8:00PM - 6:00AM',   start:'20:00', end:'06:00' },
+  { id:'s4', name:'10:00PM - 7:00AM',  start:'22:00', end:'07:00' },
+  { id:'s5', name:'11:00PM - 8:00AM',  start:'23:00', end:'08:00' },
+];
+
+let shifts    = JSON.parse(localStorage.getItem(SHIFTS_KEY) || 'null') || DEFAULT_SHIFTS;
+let spData    = JSON.parse(localStorage.getItem(SP_DATA_KEY) || '{}');
+let editingShiftId = null;
+
+function saveShifts() { localStorage.setItem(SHIFTS_KEY, JSON.stringify(shifts)); }
+function saveSpData() { localStorage.setItem(SP_DATA_KEY, JSON.stringify(spData)); }
+
+function getPlan(date, shiftId, dept) {
+  return (spData[date]?.[shiftId]?.[dept]) ?? '';
+}
+function setPlan(date, shiftId, dept, val) {
+  if (!spData[date]) spData[date] = {};
+  if (!spData[date][shiftId]) spData[date][shiftId] = {};
+  spData[date][shiftId][dept] = val === '' ? '' : (parseInt(val) || 0);
+  saveSpData();
+}
+
+// Compute how many check-ins happened for a given shift on a given date
+// Uses the shift's start/end time window
+function getActualForShift(date, shift, dept) {
+  // Build time range — handle overnight shifts (end < start)
+  const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+  const startMin = toMin(shift.start);
+  const endMin   = toMin(shift.end);
+  const overnight = endMin <= startMin; // e.g. 20:00–06:00
+
+  return log.filter(l => {
+    if (l.type !== 'CHECK-IN') return false;
+    if ((l.dept||'').toLowerCase() !== dept.toLowerCase()) return false;
+    // determine which date(s) this log entry could be in range
+    const logMin = toMin(l.time);
+    if (!overnight) {
+      return l.date === date && logMin >= startMin && logMin < endMin;
+    } else {
+      // overnight: either same date after startMin, or next-day date before endMin
+      const prevDate = new Date(date);
+      prevDate.setDate(prevDate.getDate() - 1);
+      const prevStr = prevDate.toISOString().split('T')[0];
+      return (l.date === date && logMin >= startMin) ||
+             (l.date === prevStr && logMin < endMin);
+    }
+  }).length;
+}
+
+function renderShiftTable() {
+  const date = document.getElementById('sp-date').value || todayStr();
+  document.getElementById('sp-date').value = date;
+
+  const depts = ['inbound','sortpack','outbound'];
+  const tbody = document.getElementById('sp-tbody');
+  const tfoot = document.getElementById('sp-tfoot');
+
+  let totPlan = {inbound:0,sortpack:0,outbound:0};
+  let totAct  = {inbound:0,sortpack:0,outbound:0};
+
+  tbody.innerHTML = shifts.map(sh => {
+    const cells = depts.map(dept => {
+      const planVal = getPlan(date, sh.id, dept);
+      const actual  = getActualForShift(date, sh, dept);
+      if (planVal !== '') { totPlan[dept] += (parseInt(planVal)||0); }
+      totAct[dept] += actual;
+      const cls = actual === 0 ? 'zero' : planVal==='' ? '' :
+                  actual >= planVal ? 'over' :
+                  actual >= planVal * 0.75 ? 'close' : 'under';
+      return `
+        <td><input class="sp-plan-input" type="number" min="0" placeholder="—"
+          value="${planVal}"
+          oninput="setPlan('${date}','${sh.id}','${dept}',this.value)"
+          title="Plan for ${dept} / ${sh.name}" /></td>
+        <td><span class="sp-actual ${cls}">${actual}</span></td>`;
+    }).join('');
+
+    const rowPlan = depts.reduce((s,d)=>s+(parseInt(getPlan(date,sh.id,d))||0),0);
+    const rowAct  = depts.reduce((s,d)=>s+getActualForShift(date,sh,d),0);
+    const rowCls  = rowAct===0?'zero':rowPlan===0?'':rowAct>=rowPlan?'over':rowAct>=rowPlan*.75?'close':'under';
+
+    return `<tr>
+      <td class="shift-name-cell">
+        <div class="shift-name-wrap">
+          <div>
+            <div class="shift-label" onclick="openEditShift('${sh.id}')" title="Click to edit shift">${sh.name}</div>
+            <div class="shift-time-label">${sh.start} – ${sh.end}</div>
+          </div>
+          <button class="shift-edit-btn" onclick="openEditShift('${sh.id}')" title="Edit shift">✎</button>
+        </div>
+      </td>
+      ${cells}
+      <td><span class="sp-actual" style="color:var(--muted)">${rowPlan||'—'}</span></td>
+      <td><span class="sp-actual ${rowCls}">${rowAct}</span></td>
+    </tr>`;
+  }).join('');
+
+  // totals footer
+  const totalPlanAll = depts.reduce((s,d)=>s+totPlan[d],0);
+  const totalActAll  = depts.reduce((s,d)=>s+totAct[d],0);
+  const tCls = d => totAct[d]===0?'zero':totPlan[d]===0?'':totAct[d]>=totPlan[d]?'over':totAct[d]>=totPlan[d]*.75?'close':'under';
+  const taClsAll = totalActAll===0?'zero':totalPlanAll===0?'':totalActAll>=totalPlanAll?'over':totalActAll>=totalPlanAll*.75?'close':'under';
+
+  tfoot.innerHTML = `<tr class="sp-total-row">
+    <td style="text-align:left;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);">TOTAL</td>
+    <td><span class="sp-actual" style="color:#00e5a0">${totPlan.inbound||'—'}</span></td>
+    <td><span class="sp-actual ${tCls('inbound')}">${totAct.inbound}</span></td>
+    <td><span class="sp-actual" style="color:#a855f7">${totPlan.sortpack||'—'}</span></td>
+    <td><span class="sp-actual ${tCls('sortpack')}">${totAct.sortpack}</span></td>
+    <td><span class="sp-actual" style="color:#ff6b35">${totPlan.outbound||'—'}</span></td>
+    <td><span class="sp-actual ${tCls('outbound')}">${totAct.outbound}</span></td>
+    <td><span class="sp-actual" style="color:var(--muted)">${totalPlanAll||'—'}</span></td>
+    <td><span class="sp-actual ${taClsAll}">${totalActAll}</span></td>
+  </tr>`;
+}
+
+// ── Add shift ────────────────────────────────────────────────
+function addShift() {
+  const name  = document.getElementById('ns-name').value.trim();
+  const start = document.getElementById('ns-start').value;
+  const end   = document.getElementById('ns-end').value;
+  if (!name) { toast('Please enter a shift name.','err'); return; }
+  const id = 's' + Date.now();
+  shifts.push({ id, name, start, end });
+  saveShifts();
+  document.getElementById('ns-name').value = '';
+  renderShiftTable();
+  toast('Shift added!');
+}
+
+// ── Edit shift modal ─────────────────────────────────────────
+function openEditShift(id) {
+  const sh = shifts.find(s=>s.id===id); if(!sh) return;
+  editingShiftId = id;
+  document.getElementById('es-name').value  = sh.name;
+  document.getElementById('es-start').value = sh.start;
+  document.getElementById('es-end').value   = sh.end;
+  document.getElementById('edit-shift-modal').classList.add('open');
+}
+function closeEditShift() {
+  document.getElementById('edit-shift-modal').classList.remove('open');
+  editingShiftId = null;
+}
+function saveEditShift() {
+  const sh = shifts.find(s=>s.id===editingShiftId); if(!sh) return;
+  sh.name  = document.getElementById('es-name').value.trim() || sh.name;
+  sh.start = document.getElementById('es-start').value;
+  sh.end   = document.getElementById('es-end').value;
+  saveShifts(); renderShiftTable(); closeEditShift();
+  toast('Shift updated!');
+}
+function deleteShiftConfirm() {
+  if (!confirm('Delete this shift? Plan data for this shift will be cleared.')) return;
+  shifts = shifts.filter(s=>s.id!==editingShiftId);
+  saveShifts(); renderShiftTable(); closeEditShift();
+  toast('Shift deleted.','err');
+}
+
+// ── Export shift plan CSV ────────────────────────────────────
+function exportShiftPlanCSV() {
+  const date = document.getElementById('sp-date').value || todayStr();
+  const depts = ['inbound','sortpack','outbound'];
+  const headers = ['Shift','Start','End',
+    'Inbound Plan','Inbound Actual',
+    'Sortpack Plan','Sortpack Actual',
+    'Outbound Plan','Outbound Actual',
+    'Total Plan','Total Actual'];
+  const rows = shifts.map(sh => {
+    const vals = depts.flatMap(dept => [
+      getPlan(date,sh.id,dept),
+      getActualForShift(date,sh,dept)
+    ]);
+    const tp = depts.reduce((s,d)=>s+(parseInt(getPlan(date,sh.id,d))||0),0);
+    const ta = depts.reduce((s,d)=>s+getActualForShift(date,sh,d),0);
+    return [sh.name,sh.start,sh.end,...vals,tp,ta].map(v=>`"${v}"`).join(',');
+  });
+  dlCSV('\uFEFF'+[headers.join(','),...rows].join('\r\n'), `shift_plan_${date}.csv`);
+  toast('Shift Plan CSV downloaded!');
+}
+
+// ── CSV download helper (data URI — no createObjectURL) ──────
+function dlCSV(csvContent, filename) {
+  const uri = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csvContent);
+  const a = document.createElement('a');
+  a.setAttribute('href', uri);
+  a.setAttribute('download', filename);
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+window.addEventListener('load', () => {
+  // scanner
+  setTimeout(startScanner, 600);
+  loadPlans();
+  document.getElementById('log-date').value = todayStr();
+  document.getElementById('today-btn').className = 'date-pill active';
+  renderLog();
+  updateScanStats();
+  // employees
+  renderEmpTable();
+  updateEmpStats();
+  // shift plan
+  document.getElementById('sp-date').value = todayStr();
+  document.getElementById('sp-today-label').textContent = new Date().toLocaleDateString('en-PH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  renderShiftTable();
+  // reports default range: this month
+  const now = new Date();
+  const y = now.getFullYear(), m = String(now.getMonth()+1).padStart(2,'0');
+  document.getElementById('rpt-from').value = `${y}-${m}-01`;
+  document.getElementById('rpt-to').value   = todayStr();
+  loadReports();
+});
+</script>
+</body>
+</html>
